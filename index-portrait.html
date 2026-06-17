@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>热穹之下 - 整合版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #f5f0eb;
+            font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        }
+
+        .app-shell {
+            position: fixed;
+            inset: 0;
+            background: #f5f0eb;
+        }
+
+        .app-frame {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            opacity: 0;
+            pointer-events: none;
+            background: #f5f0eb;
+            transition: opacity 0.18s ease;
+        }
+
+        .app-frame.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .debug-panel {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            width: min(440px, calc(100vw - 36px));
+            max-height: calc(100vh - 36px);
+            overflow: auto;
+            display: none;
+            z-index: 30;
+            background:
+                radial-gradient(circle at 18% 16%, rgba(226, 92, 56, 0.14), transparent 30%),
+                linear-gradient(135deg, rgba(255,255,255,0.96), rgba(242,244,244,0.92));
+            border: 1px solid rgba(60, 51, 46, 0.18);
+            border-radius: 8px;
+            box-shadow: 0 20px 60px rgba(42, 39, 37, 0.24);
+            color: #2a2725;
+        }
+
+        .debug-panel.open {
+            display: block;
+        }
+
+        .debug-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(42, 39, 37, 0.14);
+        }
+
+        .debug-title {
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        .debug-close {
+            width: 30px;
+            height: 30px;
+            border: 1px solid rgba(42, 39, 37, 0.16);
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .debug-body {
+            padding: 14px 16px 16px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .debug-group {
+            display: grid;
+            gap: 8px;
+        }
+
+        .debug-label {
+            font-size: 12px;
+            font-weight: 900;
+            color: #6b5d57;
+        }
+
+        .debug-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .debug-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .debug-btn {
+            min-height: 36px;
+            border: 1px solid rgba(42, 39, 37, 0.18);
+            border-radius: 4px;
+            background: rgba(255,255,255,0.86);
+            color: #2a2725;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .debug-btn:hover {
+            border-color: rgba(215, 53, 33, 0.44);
+            color: #d73521;
+            transform: translateY(-1px);
+        }
+
+        .debug-status {
+            padding: 10px 12px;
+            border-radius: 4px;
+            background: rgba(215, 53, 33, 0.08);
+            font-size: 12px;
+            line-height: 1.5;
+            color: #6b5d57;
+        }
+
+        .director-control { margin:8px 0; }
+        .director-control label { display:flex; justify-content:space-between; gap:10px; font-size:11px; font-weight:800; color:#6b5d57; }
+        .director-control input[type="range"] { width:100%; accent-color:#d73521; }
+        .director-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+    </style>
+</head>
+<body>
+    <main class="app-shell" aria-label="热穹之下整合体验">
+        <iframe id="heatFrame" class="app-frame active" src="heat-game-portrait.html" title="热力游戏"></iframe>
+        <iframe id="caseFrame" class="app-frame" src="about:blank" title="真实案例档案"></iframe>
+    </main>
+
+    <aside class="debug-panel" id="debugPanel" aria-hidden="true">
+        <div class="debug-head">
+            <div>
+                <div class="debug-title">快速检查</div>
+                <div class="debug-status" id="debugStatus">当前：热力游戏</div>
+            </div>
+            <button class="debug-close" type="button" id="debugClose" aria-label="关闭">×</button>
+        </div>
+        <div class="debug-body">
+            <section class="debug-group">
+                <div class="debug-label">热力游戏页面</div>
+                <div class="debug-row">
+                    <button class="debug-btn" type="button" data-heat="show-tutorial">新手教学</button>
+                    <button class="debug-btn" type="button" data-heat="show-level-select">关卡选择</button>
+                </div>
+            </section>
+
+            <section class="debug-group">
+                <div class="debug-label">开始一轮游戏</div>
+                <div class="debug-grid">
+                    <button class="debug-btn" type="button" data-start="A">A</button>
+                    <button class="debug-btn" type="button" data-start="B">B</button>
+                    <button class="debug-btn" type="button" data-start="C">C</button>
+                    <button class="debug-btn" type="button" data-start="D">D</button>
+                </div>
+            </section>
+
+            <section class="debug-group">
+                <div class="debug-label">结算页预览</div>
+                <div class="debug-grid">
+                    <button class="debug-btn" type="button" data-settle="A">A</button>
+                    <button class="debug-btn" type="button" data-settle="B">B</button>
+                    <button class="debug-btn" type="button" data-settle="C">C</button>
+                    <button class="debug-btn" type="button" data-settle="D">D</button>
+                </div>
+            </section>
+
+            <section class="debug-group">
+                <div class="debug-label">真实案例档案</div>
+                <div class="debug-grid">
+                    <button class="debug-btn" type="button" data-case="A">A</button>
+                    <button class="debug-btn" type="button" data-case="B">B</button>
+                    <button class="debug-btn" type="button" data-case="C">C</button>
+                    <button class="debug-btn" type="button" data-case="D">D</button>
+                </div>
+            </section>
+
+            <section class="debug-group" id="settlementNpcDirector">
+                <div class="debug-label">复盘页 NPC 调节</div>
+                <div class="director-control"><label>水平位置 <output data-director-output="x">0</output></label><input type="range" min="-80" max="180" value="0" data-director-control="x"></div>
+                <div class="director-control"><label>垂直位置 <output data-director-output="y">40</output></label><input type="range" min="-40" max="260" value="40" data-director-control="y"></div>
+                <div class="director-control"><label>人物大小 <output data-director-output="scale">82%</output></label><input type="range" min="45" max="130" value="82" data-director-control="scale"></div>
+                <div class="director-actions">
+                    <button class="debug-btn" type="button" data-director-save>保存为默认</button>
+                    <button class="debug-btn" type="button" data-director-reset>重置</button>
+                </div>
+            </section>
+        </div>
+    </aside>
+
+    <script>
+        const heatFrame = document.getElementById('heatFrame');
+        const caseFrame = document.getElementById('caseFrame');
+        const debugPanel = document.getElementById('debugPanel');
+        const debugClose = document.getElementById('debugClose');
+        const debugStatus = document.getElementById('debugStatus');
+        const allowedLevels = ['A', 'B', 'C', 'D'];
+        let selectedLevel = 'A';
+        const npcDirectorKey = 'heat-settlement-player-v1';
+        const npcDirectorDefaults = { x: 0, y: 40, scale: 0.82 };
+        let npcDirectorSettings = { ...npcDirectorDefaults };
+
+        function syncNpcDirectorControls() {
+            document.querySelectorAll('[data-director-control]').forEach(input => {
+                const key = input.dataset.directorControl;
+                input.value = key === 'scale' ? Math.round(npcDirectorSettings.scale * 100) : npcDirectorSettings[key];
+            });
+            document.querySelectorAll('[data-director-output]').forEach(output => {
+                const key = output.dataset.directorOutput;
+                output.textContent = key === 'scale' ? `${Math.round(npcDirectorSettings.scale * 100)}%` : Math.round(npcDirectorSettings[key]);
+            });
+        }
+
+        function sendNpcDirectorSettings(persist = false) {
+            postToHeat('set-settlement-npc', { settings: npcDirectorSettings, persist });
+            if (persist) localStorage.setItem(npcDirectorKey, JSON.stringify(npcDirectorSettings));
+        }
+
+        try { npcDirectorSettings = { ...npcDirectorDefaults, ...(JSON.parse(localStorage.getItem(npcDirectorKey)) || {}) }; }
+        catch (error) { npcDirectorSettings = { ...npcDirectorDefaults }; }
+
+        function normalizeLevel(level) {
+            const value = String(level || '').trim().toUpperCase();
+            return allowedLevels.includes(value) ? value : 'A';
+        }
+
+        function setStatus(text) {
+            debugStatus.textContent = `当前：${text}`;
+        }
+
+        function showFrame(name) {
+            heatFrame.classList.toggle('active', name === 'heat');
+            caseFrame.classList.toggle('active', name === 'case');
+        }
+
+        function postToHeat(type, detail = {}) {
+            showFrame('heat');
+            const message = { target: 'heat-game', type, ...detail };
+            const send = () => heatFrame.contentWindow && heatFrame.contentWindow.postMessage(message, '*');
+            if (heatFrame.contentWindow) {
+                send();
+                setTimeout(send, 80);
+            }
+        }
+
+        function showHeatRoute(type, level) {
+            selectedLevel = normalizeLevel(level || selectedLevel);
+            postToHeat(type, { levelId: selectedLevel });
+            const label = type === 'show-tutorial' ? '新手教学'
+                : type === 'show-level-select' ? '关卡选择'
+                : type === 'show-settlement' ? `结算页 ${selectedLevel}`
+                : `游戏 ${selectedLevel}`;
+            setStatus(label);
+        }
+
+        function showCaseArchive(level) {
+            selectedLevel = normalizeLevel(level || selectedLevel);
+            showFrame('case');
+            const nextSrc = `case-archive-portrait.html?zone=${encodeURIComponent(selectedLevel)}`;
+            const currentSrc = caseFrame.getAttribute('src') || '';
+            if (!currentSrc.includes(`zone=${selectedLevel}`)) {
+                caseFrame.src = nextSrc;
+            } else if (caseFrame.contentWindow) {
+                caseFrame.contentWindow.postMessage({ target: 'case-archive', type: 'show-zone', levelId: selectedLevel }, '*');
+            }
+            setStatus(`真实案例档案 ${selectedLevel}`);
+        }
+
+        function toggleDebugPanel() {
+            const isOpen = debugPanel.classList.toggle('open');
+            debugPanel.setAttribute('aria-hidden', String(!isOpen));
+        }
+
+        window.addEventListener('message', event => {
+            const data = event.data || {};
+            if (data.source === 'heat-game') {
+                if (data.type === 'toggle-debug') toggleDebugPanel();
+                if (data.levelId) selectedLevel = normalizeLevel(data.levelId);
+                if (data.type === 'open-case-archive') showCaseArchive(data.levelId || selectedLevel);
+                if (data.type === 'level-select-opened') setStatus('关卡选择');
+                if (data.type === 'tutorial-opened') setStatus('新手教学');
+            }
+            if (data.source === 'case-archive') {
+                if (data.type === 'toggle-debug') toggleDebugPanel();
+                if (data.levelId) selectedLevel = normalizeLevel(data.levelId);
+                if (data.type === 'return-level-select') showHeatRoute('show-level-select', selectedLevel);
+                if (data.type === 'case-zone-opened') setStatus(`真实案例档案 ${selectedLevel}`);
+            }
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.altKey && event.key.toLowerCase() === 'h') {
+                event.preventDefault();
+                toggleDebugPanel();
+            }
+        });
+
+        debugClose.addEventListener('click', () => {
+            debugPanel.classList.remove('open');
+            debugPanel.setAttribute('aria-hidden', 'true');
+        });
+
+        document.querySelectorAll('[data-director-control]').forEach(input => input.addEventListener('input', () => {
+            const key = input.dataset.directorControl;
+            npcDirectorSettings[key] = key === 'scale' ? Number(input.value) / 100 : Number(input.value);
+            syncNpcDirectorControls();
+            sendNpcDirectorSettings(false);
+        }));
+        document.querySelector('[data-director-save]')?.addEventListener('click', () => sendNpcDirectorSettings(true));
+        document.querySelector('[data-director-reset]')?.addEventListener('click', () => {
+            npcDirectorSettings = { ...npcDirectorDefaults };
+            localStorage.removeItem(npcDirectorKey);
+            syncNpcDirectorControls();
+            sendNpcDirectorSettings(false);
+        });
+        syncNpcDirectorControls();
+        heatFrame.addEventListener('load', () => setTimeout(() => sendNpcDirectorSettings(false), 120));
+
+        debugPanel.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            if (button.dataset.heat) showHeatRoute(button.dataset.heat);
+            if (button.dataset.start) showHeatRoute('start-level', button.dataset.start);
+            if (button.dataset.settle) showHeatRoute('show-settlement', button.dataset.settle);
+            if (button.dataset.case) showCaseArchive(button.dataset.case);
+            if (button.hasAttribute('data-director-save') || button.hasAttribute('data-director-reset')) return;
+        });
+    </script>
+</body>
+</html>
